@@ -731,11 +731,14 @@ export class DetailingCarScene {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.065;
     this.controls.enablePan = false;
+    const isCoarsePointer = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    this.controls.enableZoom = !isCoarsePointer;
     this.controls.minDistance = 2.6;
     this.controls.maxDistance = 8.4;
     this.controls.minPolarAngle = 0.14;
     this.controls.maxPolarAngle = Math.PI * 0.488;
-    this.controls.rotateSpeed = 0.72;
+    this.controls.rotateSpeed = isCoarsePointer ? 0.85 : 0.72;
+    this.renderer.domElement.style.touchAction = 'none';
     this.controls.addEventListener('change', () => {
       this.needsRender = true;
     });
@@ -886,7 +889,19 @@ export class DetailingCarScene {
 
     const profile = CAR_MODEL_PROFILES[classId] || CAR_MODEL_PROFILES.sedan;
     const promise = (async () => {
-      const gltf = await this.gltfLoader.loadAsync(profile.url);
+      const gltf = await new Promise((resolve, reject) => {
+        this.gltfLoader.load(
+          profile.url,
+          resolve,
+          (xhr) => {
+            if (classId === this.currentClassId && xhr && xhr.total > 0) {
+              const pct = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
+              this.setLoadingVisible(true, `Загрузка 3D · ${pct}%`);
+            }
+          },
+          reject
+        );
+      });
       const model = this.prepareNormalizedCar(gltf.scene, profile);
       this.modelsByClass.set(classId, model);
       this.carStageRoot.add(model.root);
@@ -1284,6 +1299,25 @@ export class DetailingCarScene {
     }
 
     this.setLoadingVisible(false);
+    this.scheduleBackgroundPrefetch(validId);
+  }
+
+  scheduleBackgroundPrefetch(loadedClassId) {
+    if (this._prefetched || this.disposed) return;
+    this._prefetched = true;
+    const rest = Object.keys(CAR_MODEL_PROFILES).filter((id) => id !== loadedClassId);
+    const runPrefetch = () => {
+      if (this.disposed) return;
+      for (const id of rest) {
+        const url = CAR_MODEL_PROFILES[id].url;
+        fetch(url, { priority: 'low' }).catch(() => {});
+      }
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(() => setTimeout(runPrefetch, 1200), { timeout: 3000 });
+    } else {
+      setTimeout(runPrefetch, 1800);
+    }
   }
 
   setCarClass(classId) {

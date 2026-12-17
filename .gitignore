@@ -4,6 +4,7 @@ outreach_detailing.json
 screenshots/
 STATUS.md
 *.bat
+*.mp4
 _inspect_tmp.html
 .DS_Store
 Thumbs.db
