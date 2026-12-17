@@ -1,0 +1,31 @@
+{
+  "name": "ГРАНЬ Детейлинг · 3D-расчёт и запись",
+  "short_name": "ГРАНЬ 3D",
+  "description": "Интерактивный 3D-калькулятор детейлинга, оклейки бронеплёнкой PPF, полировки и записи в бокс.",
+  "lang": "ru",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#111418",
+  "theme_color": "#111418",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

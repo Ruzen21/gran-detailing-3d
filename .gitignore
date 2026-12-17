@@ -1,0 +1,9 @@
+# Internal sales base, local screenshots, scripts, and agent notes (never publish to public repo)
+outreach_detailing.html
+outreach_detailing.json
+screenshots/
+STATUS.md
+*.bat
+_inspect_tmp.html
+.DS_Store
+Thumbs.db

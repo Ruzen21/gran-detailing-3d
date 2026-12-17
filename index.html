@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#111418">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Интерактивный 3D-расчёт детейлинга, оклейки бронеплёнкой PPF, керамики и онлайн-запись в бокс.">
+  <title>ГРАНЬ Детейлинг · 3D-расчёт и запись</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- Верхняя шапка студии -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <polygon points="18,3 31,10.5 31,25.5 18,33 5,25.5 5,10.5" stroke="currentColor" stroke-width="2.2"/>
+            <path d="M10 20.5 C12.5 15, 23.5 15, 26 20.5" stroke="#F2F5F8" stroke-width="2" stroke-linecap="round"/>
+            <path d="M9 22.5 H27" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <span class="brand-name" id="uiStudioName">ГРАНЬ Детейлинг</span>
+          <span class="brand-meta" id="uiStudioAddress">г. Екатеринбург, ул. Радищева, 61, бокс 4</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <a class="phone-pill" id="uiStudioPhoneLink" href="tel:+73432894510" aria-label="Позвонить в студию">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M4.2 3.5h3.1l1.3 3.4-1.8 1.4a10.6 10.6 0 0 0 4.9 4.9l1.4-1.8 3.4 1.3v3.1c0 .8-.7 1.4-1.5 1.4C8.4 17.2 2.8 11.6 2.8 5c0-.8.6-1.5 1.4-1.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <span class="phone-pill-text" id="uiStudioPhoneText">+7 (343) 289-45-10</span>
+        </a>
+
+        <button type="button" class="cabinet-trigger" id="btnOpenCabinet" aria-label="Открыть кабинет владельца">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="3" y="4" width="14" height="12" rx="2.5" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M7 8h6M7 12h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <span>Кабинет</span>
+          <span class="cabinet-badge" id="uiBookingsCount">2</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Основная рабочая область конфигуратора -->
+  <main class="workspace" id="clientWorkspace">
+    <!-- Левая / верхняя колонка: 3D-бокс с автомобилем -->
+    <section class="stage-column" aria-label="Интерактивная 3D-модель автомобиля">
+      <div class="stage-card">
+        <!-- Верхняя панель поверх 3D: выбор класса авто и цвета кузова -->
+        <div class="stage-overlay-top">
+          <div class="class-segmented" id="carClassSwitcher" role="radiogroup" aria-label="Класс автомобиля">
+            <!-- Кнопки Седан / Кроссовер / Внедорожник рендерятся из config.js -->
+          </div>
+
+          <div class="paint-dots" id="paintColorSwitcher" aria-label="Цвет кузова">
+            <!-- Точки выбора цвета ЛКП -->
+          </div>
+        </div>
+
+        <!-- Всплывающий индикатор наведённой/выбранной детали -->
+        <div class="stage-zone-toast" id="stageZoneToast" aria-live="polite">
+          Нажимайте на детали 3D-авто для расчёта
+        </div>
+
+        <!-- Контейнер WebGL сцены -->
+        <div class="webgl-viewport" id="carCanvasContainer"></div>
+
+        <!-- Нижняя панель поверх 3D: быстрые ракурсы камеры -->
+        <div class="stage-overlay-bottom">
+          <div class="camera-bar" role="toolbar" aria-label="Ракурсы камеры">
+            <button type="button" class="cam-btn is-active" data-cam="hero">3/4</button>
+            <button type="button" class="cam-btn" data-cam="front">Спереди</button>
+            <button type="button" class="cam-btn" data-cam="side">Сбоку</button>
+            <button type="button" class="cam-btn" data-cam="rear">Сзади</button>
+            <button type="button" class="cam-btn" data-cam="interior">Салон</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Правая / нижняя колонка: зоны, услуги, смета, полировка капота, запись 152-ФЗ -->
+    <section class="controls-column">
+      <!-- 1. Выбор 10 зон кузова + быстрые пресеты -->
+      <div class="panel-block zones-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Зоны обработки</h2>
+            <p class="panel-sub" id="zonesCounterText">Выбрано 5 из 10 деталей кузова</p>
+          </div>
+          <div class="preset-row" id="presetButtons">
+            <!-- Зоны риска / Весь кузов / Очистить -->
+          </div>
+        </div>
+
+        <div class="zones-chips-grid" id="zoneChipsContainer" role="group" aria-label="Детали кузова">
+          <!-- 10 чипов синхронизированы с 3D-моделью + кнопка добавления доп-зон -->
+        </div>
+
+        <div class="custom-zone-drawer" id="customZoneDrawer" hidden>
+          <div class="custom-zone-drawer-head">
+            <span class="custom-zone-drawer-title">Добавить дополнительную зону</span>
+            <button type="button" class="custom-zone-close" id="btnCloseZoneDrawer" aria-label="Скрыть панель добавления зоны">×</button>
+          </div>
+          <div class="extra-zone-pills" id="extraZoneSuggestions">
+            <!-- Быстрые доп-зоны из config.js -->
+          </div>
+          <form class="custom-zone-form" id="customZoneForm">
+            <input
+              type="text"
+              id="inputCustomZoneName"
+              placeholder="Своя деталь, например: спойлер"
+              maxlength="48"
+              autocomplete="off"
+            >
+            <button type="submit" class="btn-add-custom-zone">Добавить</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- 2. Услуги детейлинга (можно переключать и комбинировать) -->
+      <div class="panel-block services-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Услуги бокса</h2>
+            <p class="panel-sub">Выберите одну услугу или соберите комплекс</p>
+          </div>
+        </div>
+
+        <div class="services-grid" id="servicesContainer">
+          <!-- 4 основные услуги -->
+        </div>
+
+        <button type="button" class="rare-services-toggle" id="btnToggleRareServices" aria-expanded="false">
+          <span class="rare-toggle-left">
+            <span id="rareServicesToggleLabel">Ещё услуги (5)</span>
+            <span class="rare-selected-badge" id="rareServicesSelectedBadge" hidden></span>
+          </span>
+          <svg class="rare-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M5.5 7.75 10 12.25l4.5-4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <div class="services-grid services-grid-rare" id="rareServicesContainer" hidden>
+          <!-- Редкие услуги -->
+        </div>
+      </div>
+
+      <!-- 3. Интерактивный вау-блок: отполируй капот пальцем за скидку 10% -->
+      <div class="polish-cta-card" id="polishPromoCard">
+        <div class="polish-cta-glow" aria-hidden="true"></div>
+        <div class="polish-cta-content">
+          <div class="polish-cta-badge-row">
+            <span class="polish-tag" id="polishCardBadge">Интерактив · −10%</span>
+            <span class="polish-code-pill" id="polishActiveCode" hidden>Промокод POLISH10 активен</span>
+          </div>
+          <h3 class="polish-cta-title" id="polishCardTitle">Отполируй капот пальцем за скидку 10%</h3>
+          <p class="polish-cta-desc" id="polishCardDesc">
+            Сотрите матовый налёт и мелкую паутинку царапин полировальным кругом, чтобы сразу снизить итоговую смету на 10%.
+          </p>
+        </div>
+        <button type="button" class="btn-polish-open" id="btnOpenPolishModal">
+          <span id="btnOpenPolishText">Отполировать капот</span>
+        </button>
+      </div>
+
+      <!-- 4. Подробная смета расчёта -->
+      <div class="panel-block estimate-panel" id="estimateSection">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Смета работ</h2>
+            <p class="panel-sub" id="estimateMetaLine">Седан · Бронеплёнка PPF</p>
+          </div>
+          <span class="duration-pill" id="estimateDurationBadge">~11.5 ч (1–2 дня)</span>
+        </div>
+
+        <div class="estimate-lines" id="estimateLinesContainer">
+          <!-- Позиции выбранных деталей и услуг -->
+        </div>
+
+        <div class="estimate-summary">
+          <div class="estimate-row" id="estimateSubtotalRow">
+            <span>Стоимость по прайсу</span>
+            <span id="estimateSubtotalValue">64 500 ₽</span>
+          </div>
+          <div class="estimate-row is-discount" id="estimateDiscountRow" hidden>
+            <span id="estimateDiscountLabel">Скидка за полировку капота (−10%)</span>
+            <span id="estimateDiscountValue">−6 450 ₽</span>
+          </div>
+          <div class="estimate-total-row">
+            <div>
+              <span class="total-caption">Итоговая сумма</span>
+              <span class="total-time-note" id="estimateTimeDetail">Ориентировочно 11.5 ч в боксе</span>
+            </div>
+            <div class="total-price-box">
+              <span class="total-old-price" id="estimateOldPrice" hidden>64 500 ₽</span>
+              <strong class="total-final-price" id="estimateTotalValue">64 500 ₽</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Живой статус заявки клиента «Моя запись» (появляется после отправки или для активной брони) -->
+      <div class="panel-block my-booking-panel" id="myBookingCard" hidden>
+        <div class="panel-head">
+          <div>
+            <div class="booking-id-row">
+              <span class="booking-live-dot" aria-hidden="true"></span>
+              <h2 class="panel-title">Моя запись <span id="myBookingIdText">#GR-1043</span></h2>
+            </div>
+            <p class="panel-sub" id="myBookingCarSummary">BMW 420d · Кроссовер · 58 050 ₽</p>
+          </div>
+          <span class="status-current-pill" id="myBookingStatusBadge">Новая заявка</span>
+        </div>
+
+        <div class="status-stepper" id="myBookingStepper">
+          <!-- 4 шага статуса: Новая заявка -> Подтверждена -> Авто в боксе -> Готово к выдаче -->
+        </div>
+
+        <p class="status-hint-box" id="myBookingHintText">
+          Мастер проверяет выбранные зоны и готовит окно в графике. Статус обновляется в реальном времени.
+        </p>
+      </div>
+
+      <!-- 6. Форма онлайн-записи с фото дефекта и согласием 152-ФЗ -->
+      <div class="panel-block booking-panel" id="bookingSection">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Запись в детейлинг-бокс</h2>
+            <p class="panel-sub">Смета прикрепится к заявке автоматически, без пересчётов на месте</p>
+          </div>
+        </div>
+
+        <form id="bookingForm" class="booking-form" novalidate>
+          <div class="form-grid-two">
+            <label class="field">
+              <span class="field-label">Телефон для связи *</span>
+              <input
+                type="tel"
+                id="inputClientPhone"
+                name="phone"
+                placeholder="+7 (___) ___-__-__"
+                autocomplete="tel"
+                inputmode="tel"
+                required
+              >
+            </label>
+
+            <label class="field">
+              <span class="field-label">Марка и модель авто *</span>
+              <input
+                type="text"
+                id="inputCarModel"
+                name="carModel"
+                placeholder="Например, Zeekr 001 или BMW X5"
+                maxlength="64"
+                required
+              >
+            </label>
+          </div>
+
+          <div class="form-grid-two">
+            <label class="field">
+              <span class="field-label">Желаемая дата визита *</span>
+              <input type="date" id="inputVisitDate" name="visitDate" required>
+            </label>
+
+            <div class="field">
+              <span class="field-label">Фото авто или дефекта</span>
+              <label class="photo-upload-box" for="inputCarPhoto" id="photoUploadLabel">
+                <input type="file" id="inputCarPhoto" accept="image/*" hidden>
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M3.5 6.5A2 2 0 0 1 5.5 4.5h2l1.1-1.3h2.8l1.1 1.3h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-8Z" stroke="currentColor" stroke-width="1.5"/>
+                  <circle cx="10" cy="10.5" r="2.7" stroke="currentColor" stroke-width="1.5"/>
+                </svg>
+                <span id="photoUploadText">Прикрепить фото скола / кузова</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Превью загруженного фото -->
+          <div class="photo-preview-bar" id="photoPreviewBar" hidden>
+            <img id="photoPreviewImg" src="" alt="Превью фото автомобиля">
+            <div class="photo-preview-meta">
+              <strong id="photoPreviewName">photo.jpg</strong>
+              <span>Фото прикреплено к расчёту для мастера</span>
+            </div>
+            <button type="button" class="btn-photo-remove" id="btnRemovePhoto" aria-label="Удалить фото">Удалить</button>
+          </div>
+
+          <label class="field">
+            <span class="field-label">Комментарий мастеру (по желанию)</span>
+            <input
+              type="text"
+              id="inputComment"
+              name="comment"
+              placeholder="Например: есть два скола на капоте, нужна подкраска"
+              maxlength="160"
+            >
+          </label>
+
+          <div class="consent-row">
+            <label class="checkbox-wrap">
+              <input type="checkbox" id="inputConsent152" required>
+              <span class="checkbox-custom" aria-hidden="true"></span>
+              <span class="consent-text">
+                Согласен на обработку персональных данных по 152-ФЗ и ознакомлен с
+                <button type="button" class="inline-link-btn" id="btnOpenPolicyModal">Политикой обработки персональных данных</button>
+              </span>
+            </label>
+          </div>
+
+          <div class="form-error-msg" id="bookingFormError" role="alert" hidden></div>
+
+          <button type="submit" class="btn-primary-submit" id="btnSubmitBooking">
+            <span>Отправить заявку со сметой</span>
+            <strong id="btnSubmitPriceTag">64 500 ₽</strong>
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Мобильная нижняя плавающая плашка мгновенного расчёта (всегда видна на первом экране 390x844) -->
+  <div class="mobile-sticky-bar" id="mobileStickyBar">
+    <div class="mobile-sticky-price">
+      <div class="mobile-sticky-top">
+        <span class="mobile-sticky-old" id="mobileStickyOldPrice" hidden>64 500 ₽</span>
+        <strong class="mobile-sticky-total" id="mobileStickyTotal">64 500 ₽</strong>
+        <span class="mobile-sticky-discount-chip" id="mobileStickyDiscountChip" hidden>−10%</span>
+      </div>
+      <span class="mobile-sticky-meta" id="mobileStickyMeta">5 зон · ~11.5 ч в боксе</span>
+    </div>
+
+    <div class="mobile-sticky-actions">
+      <button type="button" class="mobile-polish-mini" id="btnMobilePolishQuick" title="Скидка 10% за полировку капота">
+        −10%
+      </button>
+      <button type="button" class="mobile-book-btn" id="btnMobileScrollBook">
+        Записаться
+      </button>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: Интерактив «Отполируй капот пальцем за скидку 10%» -->
+  <div class="modal-backdrop" id="polishModal" hidden aria-modal="true" role="dialog" aria-labelledby="polishModalHeading">
+    <div class="modal-sheet polish-modal-sheet">
+      <div class="modal-header">
+        <div>
+          <span class="modal-kicker">Интерактивная проверка блеска</span>
+          <h3 class="modal-title" id="polishModalHeading">Располируйте матовый лак до зеркала</h3>
+        </div>
+        <button type="button" class="modal-close-btn" id="btnClosePolishModal" aria-label="Закрыть окно">✕</button>
+      </div>
+
+      <p class="polish-modal-hint" id="polishModalHint">
+        Водите пальцем или зажатой мышкой по капоту. Полировальный круг уберёт матовый налёт и паутинку рисок, проявив глубокий керамический глянец.
+      </p>
+
+      <div class="polish-progress-card">
+        <div class="polish-progress-head">
+          <span>Зеркальный глянец капота</span>
+          <strong id="polishPercentText">0%</strong>
+        </div>
+        <div class="polish-progress-track">
+          <div class="polish-progress-fill" id="polishProgressFill"></div>
+        </div>
+        <div class="polish-reward-status" id="polishRewardStatus">
+          Доведите блеск до 100%, чтобы активировать скидку −10% в смете
+        </div>
+      </div>
+
+      <div class="polish-canvas-stage">
+        <canvas id="polishHoodCanvas" width="680" height="480"></canvas>
+      </div>
+
+      <div class="polish-modal-footer">
+        <button type="button" class="btn-secondary" id="btnResetPolish">Сбросить слой</button>
+        <button type="button" class="btn-primary-action" id="btnApplyPolishClose">Применить к расчёту</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: Политика обработки персональных данных (152-ФЗ) -->
+  <div class="modal-backdrop" id="policyModal" hidden aria-modal="true" role="dialog" aria-labelledby="policyModalHeading">
+    <div class="modal-sheet policy-modal-sheet">
+      <div class="modal-header">
+        <div>
+          <span class="modal-kicker">Федеральный закон № 152-ФЗ</span>
+          <h3 class="modal-title" id="policyModalHeading">Политика обработки персональных данных</h3>
+        </div>
+        <button type="button" class="modal-close-btn" id="btnClosePolicyModal" aria-label="Закрыть политику">✕</button>
+      </div>
+
+      <div class="policy-body" id="policyLegalContent">
+        <!-- Подставляется динамически из реквизитов config.js -->
+      </div>
+
+      <div class="modal-footer-right">
+        <button type="button" class="btn-primary-action" id="btnAcceptPolicy">Понятно, принять согласие</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО БЫСТРОГО ВХОДА В КАБИНЕТ ВЛАДЕЛЬЦА -->
+  <div class="modal-backdrop" id="pinModal" hidden aria-modal="true" role="dialog" aria-labelledby="pinModalHeading">
+    <div class="modal-sheet pin-modal-sheet">
+      <div class="modal-header">
+        <div>
+          <span class="modal-kicker">Доступ администратора</span>
+          <h3 class="modal-title" id="pinModalHeading">Вход в кабинет владельца</h3>
+        </div>
+        <button type="button" class="modal-close-btn" id="btnClosePinModal" aria-label="Закрыть">✕</button>
+      </div>
+
+      <p class="pin-desc">
+        В кабинете управляются входящие заявки клиентов, статусы автомобилей в боксе, цены услуг и реквизиты студии.
+      </p>
+
+      <form id="pinForm" class="pin-form">
+        <label class="field">
+          <span class="field-label">ПИН-код студии (в демо: 0000)</span>
+          <input type="password" id="inputOwnerPin" inputmode="numeric" maxlength="8" placeholder="0000" value="0000">
+        </label>
+        <div class="form-error-msg" id="pinErrorMsg" hidden>Неверный ПИН-код. Для демо используйте 0000.</div>
+        <div class="pin-actions">
+          <button type="submit" class="btn-primary-action">Войти в кабинет (0000)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ВСТРОЕННЫЙ КАБИНЕТ ВЛАДЕЛЬЦА СТУДИИ (полноэкранная CRM + редактор прайса и экспорт config.js) -->
+  <section class="owner-cabinet" id="ownerCabinetView" hidden aria-label="Кабинет владельца детейлинг-студии">
+    <div class="cabinet-header">
+      <div class="cabinet-title-wrap">
+        <span class="cabinet-pill-tag">Кабинет владельца · CRM и прайс</span>
+        <h1 class="cabinet-heading">Управление заявками и тарифами студии</h1>
+      </div>
+
+      <div class="cabinet-top-buttons">
+        <button type="button" class="btn-secondary" id="btnExportConfig">Скачать готовый config.js</button>
+        <button type="button" class="btn-secondary is-subtle" id="btnResetConfig">Сбросить прайс</button>
+        <button type="button" class="btn-primary-action" id="btnCloseCabinet">Вернуться к 3D-сцене</button>
+      </div>
+    </div>
+
+    <div class="cabinet-stats-strip" id="cabinetStatsStrip">
+      <!-- Сводка по заявкам и выручке -->
+    </div>
+
+    <div class="cabinet-grid">
+      <!-- Левая колонка кабинета: живые заявки клиентов и переключение статусов в 1 клик -->
+      <div class="cabinet-col-orders">
+        <div class="panel-block">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Заявки клиентов</h2>
+              <p class="panel-sub">Смена статуса в 1 клик сразу обновляет карточку «Моя запись» у клиента</p>
+            </div>
+          </div>
+
+          <div class="orders-list" id="ownerOrdersContainer">
+            <!-- Карточки заявок с фото, зонами, скидкой и кнопками статусов -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Правая колонка кабинета: настройка студии за 5 минут -->
+      <div class="cabinet-col-settings">
+        <div class="panel-block">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Профиль студии и 152-ФЗ</h2>
+              <p class="panel-sub">Обновляет шапку, телефон, размер скидки и текст Политики</p>
+            </div>
+          </div>
+
+          <div class="settings-form-grid">
+            <label class="field">
+              <span class="field-label">Название студии</span>
+              <input type="text" id="cfgStudioName">
+            </label>
+            <label class="field">
+              <span class="field-label">Телефон</span>
+              <input type="text" id="cfgStudioPhone">
+            </label>
+            <label class="field field-full">
+              <span class="field-label">Адрес бокса</span>
+              <input type="text" id="cfgStudioAddress">
+            </label>
+            <label class="field">
+              <span class="field-label">Юрлицо / ИП (для 152-ФЗ)</span>
+              <input type="text" id="cfgOperatorName">
+            </label>
+            <label class="field">
+              <span class="field-label">ИНН оператора</span>
+              <input type="text" id="cfgOperatorInn">
+            </label>
+            <label class="field">
+              <span class="field-label">Скидка за полировку капота (%)</span>
+              <input type="number" id="cfgDiscountPercent" min="0" max="50" step="1">
+            </label>
+            <label class="field">
+              <span class="field-label">ПИН-код кабинета</span>
+              <input type="text" id="cfgOwnerPin" maxlength="8">
+            </label>
+          </div>
+        </div>
+
+        <div class="panel-block">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Коэффициенты классов и тарифы услуг</h2>
+              <p class="panel-sub">Мгновенный пересчёт калькулятора на экране клиента</p>
+            </div>
+          </div>
+
+          <div class="settings-subhead">Коэффициенты по классам кузова</div>
+          <div class="settings-tri-grid" id="cfgClassesContainer"></div>
+
+          <div class="settings-subhead">Коэффициенты и пакеты услуг</div>
+          <div class="settings-two-grid" id="cfgServicesContainer"></div>
+
+          <div class="settings-subhead">Базовые тарифы по 10 зонам (₽, эталон PPF)</div>
+          <div class="settings-zones-grid" id="cfgZonesContainer"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Всплывающее уведомление -->
+  <div class="app-toast" id="appToast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
